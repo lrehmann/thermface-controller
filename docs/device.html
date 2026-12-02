@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="ThermFace Massage hardware teardown, FCC and Giteki filings, and the Bluetooth protocol verified on firmware 3.3.2.">
+<title>ThermFace Massage hardware and BLE</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="device-notes">
+  <header class="device-header">
+    <div>
+      <h1>ThermFace Massage hardware and BLE</h1>
+      <p>Therabody model TRM · FCC ID 2AU6T-TRM · Giteki 211-260815</p>
+    </div>
+  </header>
+  <nav class="device-nav" aria-label="On this page">
+    <a href="./">Controller</a>
+    <a href="#radio">Radio filings</a>
+    <a href="#teardown">Teardown</a>
+    <a href="#protocol">BLE protocol</a>
+    <a href="#bench">Bench results</a>
+  </nav>
+
+  <section id="radio" aria-labelledby="radio-title">
+    <h2 id="radio-title">Radio filings</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Filing</th><th scope="col">Date</th><th scope="col">Radio details</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">FCC 2AU6T-TRM</th><td>August 21, 2026</td><td>Part 15C digital transmission system. The grant lists 2402–2480 MHz and 2.5 mW conducted. The test report lists firmware V3.3.2 and a peak measurement of 4.04 dBm.</td></tr>
+        <tr><th scope="row">Giteki 211-260815</th><td>October 12, 2026</td><td>Construction design certification under mutual recognition, Article 2 Item 19. F1D, 2402–2480 MHz, 40 channels at 2 MHz spacing and 2 mW rated output.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="source"><a href="https://fccid.io/2AU6TTRM">FCC grant</a> · <a href="https://fccid.io/m/b10694562c91da4398b1ea1dd020c46ba7cb88f2c4fc79a523b96ca91785cf44.pdf#page=4">FCC test report, p. 4</a> · <a href="https://fccid.io/giteki/211-260815">Giteki certificate</a></p>
+    <p>Both test reports cover BLE with 1 Mbps GFSK. The FCC antenna exhibit identifies the BM16 module’s on-board PCB antenna and gives a gain of −1.08 dBi. The Giteki test report lists nominal supply of 5 V over USB-C or 7.4 V from the battery.</p>
+    <p class="source"><a href="https://fccid.io/m/b10694562c91da4398b1ea1dd020c46ba7cb88f2c4fc79a523b96ca91785cf44.pdf#page=6">FCC test configuration</a> · <a href="https://fccid.io/m/e87a67855f1d802dd33e4d7d8dc804dc660e5257d2830bc81805f92b1a857786.pdf#page=4">FCC antenna exhibit, pp. 3–4</a> · <a href="https://fccid.io/m/9b3ea0663e4cfe34325f5b7837de5a7d7baea7f60a5afdd4c9b00c57fa19c9f1.pdf#page=4">Giteki RF report, pp. 4–6</a></p>
+  </section>
+
+  <section id="teardown" aria-labelledby="teardown-title">
+    <h2 id="teardown-title">Inside the device</h2>
+    <p>The seven-page Giteki photo exhibit is BACL report <code>2601T57664E-RF-INP</code>. The photos show the certification sample disassembled, including the full handle, battery, motor and boards.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Assembly</th><th scope="col">Observation</th><th scope="col">Evidence</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Motor and handle</th><td>The motor sits at the angled end of the handle and has its own small wired board. The motor can is marked 7.4 V.</td><td><a href="https://fccid.io/m/bf48f9e904c0b0b5e3e21c517db3155c5d2ac00a50cf9b369feb0936eed5de0d.pdf#page=1">Internal photos, p. 1</a></td></tr>
+        <tr><th scope="row">Battery</th><td>The <code>TB-TM-01</code> Li-ion pack label lists 7.4 V nominal, 1,400 mAh, 10.36 Wh and an 8.4 V charge threshold. Those voltages are consistent with two cells in series.</td><td><a href="https://fccid.io/m/bf48f9e904c0b0b5e3e21c517db3155c5d2ac00a50cf9b369feb0936eed5de0d.pdf#page=2">Internal photos, p. 2</a></td></tr>
+        <tr><th scope="row">Main board</th><td><code>U4</code> appears to be a Cmsemicon <code>BAT32G135GE</code> MCU. <code>U6</code> is marked <code>25VQ16CTJG</code>, consistent with Zbit’s 16 Mbit serial NOR flash. <code>U2</code> is an Injoinic <code>IP2326</code> boost-charging IC.</td><td><a href="https://fccid.io/m/bf48f9e904c0b0b5e3e21c517db3155c5d2ac00a50cf9b369feb0936eed5de0d.pdf#page=4">Internal photos, p. 4</a> · <a href="https://www.changitech.com/cmsproduct/ultra-low-power_8">Cmsemicon</a> · <a href="https://www.zbitsemi.com/upload/file/20240319/20240319153135_55164.pdf#page=6">Zbit datasheet</a> · <a href="https://atta.szlcsc.com/upload/public/pdf/source/20230412/D5D34EF03A7B8AF9D44824266AEEFB4F.pdf#page=1">Injoinic datasheet</a></td></tr>
+        <tr><th scope="row">Radio module</th><td>The separate <code>BM16 REV01</code> daughterboard carries a Beken <code>BK3432</code> radio SoC, a 16 MHz crystal and the printed antenna. The silkscreen date is 2018-07-18.</td><td><a href="https://fccid.io/m/bf48f9e904c0b0b5e3e21c517db3155c5d2ac00a50cf9b369feb0936eed5de0d.pdf#page=5">Internal photos, p. 5</a> · <a href="https://www.bekencorp.com/en/goods/detail/cid/17.html">Beken BK3432</a></td></tr>
+        <tr><th scope="row">Circular board</th><td>A separate ring-shaped board has three connectors and a chip marked <code>CMS8S5990</code>. Its exact role and wiring remain unverified.</td><td><a href="https://fccid.io/m/bf48f9e904c0b0b5e3e21c517db3155c5d2ac00a50cf9b369feb0936eed5de0d.pdf#page=6">Internal photos, pp. 6–7</a></td></tr>
+      </tbody>
+    </table></div>
+    <p class="source"><a href="https://fccid.io/giteki/211-260815/211-260815_01_002">Full internal photo exhibit</a> · <a href="https://fccid.io/giteki/211-260815/211-260815_01_001">External photo exhibit</a></p>
+  </section>
+
+  <section id="protocol" aria-labelledby="protocol-title">
+    <h2 id="protocol-title">Bluetooth protocol</h2>
+    <p>The sample advertised as <code>ThermFace Massage</code> with service <code>FFE0</code>. A service-data field keyed by <code>2BEA</code> carried the ASCII string <code>TB-TF-MSG</code>. On connection, the controller subscribes to <code>FFE1</code> before sending commands to <code>FFE2</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">GATT role</th><th scope="col">Short UUID</th><th scope="col">Observed behavior</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Primary service</th><td><code>FFE0</code></td><td>Device control and telemetry.</td></tr>
+        <tr><th scope="row">Device to client</th><td><code>FFE1</code></td><td>Read and notify. A direct read returned an empty value in testing. Replies arrive as notifications. User description reads “Read profile.”</td></tr>
+        <tr><th scope="row">Client to device</th><td><code>FFE2</code></td><td>Write without response. The device can still acknowledge the command through <code>FFE1</code>. User description reads “Write profile.”</td></tr>
+      </tbody>
+    </table></div>
+    <p class="source">Full UUID template <code>0000xxxx-0000-1000-8000-00805f9b34fb</code>. <a href="./protocol.mjs">Encoder and decoder source</a></p>
+
+    <h3>Packet framing</h3>
+    <pre>AA CHECKSUM OPCODE PAYLOAD_LENGTH [PAYLOAD]  client → device
+BB CHECKSUM OPCODE PAYLOAD_LENGTH [PAYLOAD]  device → client</pre>
+    <p>The checksum is the sum of the opcode, length and payload bytes modulo 256. Multi-byte numeric fields used below are big-endian. In the tested control replies, <code>BB 04 02 01 01</code> meant accepted and <code>BB 03 02 01 00</code> meant rejected.</p>
+
+    <h3>Commands</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Opcode</th><th scope="col">Operation</th><th scope="col">Payload or example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>0x10</code></th><td>Read status</td><td><code>AA 10 10 00</code></td></tr>
+        <tr><th scope="row"><code>0x20</code></th><td>Read firmware</td><td><code>AA 20 20 00</code></td></tr>
+        <tr><th scope="row"><code>0x02</code></th><td>Set motor RPM</td><td>Payload <code>01 00 00 00 RPM_HI RPM_LO 00 00 00</code>. Example at 1,750 RPM <code>AA E8 02 09 01 00 00 00 06 D6 00 00 00</code>.</td></tr>
+        <tr><th scope="row"><code>0x02</code></th><td>Set heat</td><td>Payload <code>07 01 00 00 00 LEVEL 00 00 00</code>. Levels 0–3 select Off, Low, Medium and High. The displayed temperatures are rated settings.</td></tr>
+        <tr><th scope="row"><code>0x02</code></th><td>Resume, pause, stop</td><td>Payload <code>FF ACTION 00 00 00 00 00 00 00</code>. <code>FD</code> resumes, <code>FE</code> pauses and <code>FF</code> stops.</td></tr>
+        <tr><th scope="row"><code>0x41</code></th><td>Read stored session</td><td>Payload <code>01 01 INDEX_HI INDEX_LO 00</code>. Begin at index 0 and increment. A short response can mark the end of records.</td></tr>
+        <tr><th scope="row"><code>0x24</code>, <code>0x42</code>, <code>0x56</code>, <code>0x57</code></th><td>Device settings</td><td>Bluetooth name, clock, lock and saved speed respectively. Implemented from the app’s protocol. Live verification is pending for these settings.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="source">Model-specific command formats were checked against the signed Therabody Android app, <code>com.g4app</code> version 17.1.1, and the live tests below. <a href="https://play.google.com/store/apps/details?id=com.g4app">Therabody app listing</a> · <a href="./protocol.mjs">Implementation</a></p>
+
+    <h3>Status response fields</h3>
+    <p>Offsets count from the start of the frame, with byte 0 holding <code>BB</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Response</th><th scope="col">Offset</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>0x10</code></th><td>4, 5–6, 7–8</td><td>Session state, actual RPM, actual force in device units.</td></tr>
+        <tr><th scope="row"><code>0x10</code></th><td>12, 13–18</td><td>Error flags, then two bytes each for target RPM, force and time.</td></tr>
+        <tr><th scope="row"><code>0x10</code></th><td>19</td><td>Low seven bits are battery percent. The high bit marks charging.</td></tr>
+        <tr><th scope="row"><code>0x10</code></th><td>25 onward</td><td>Packed levels. High nibble <code>1</code> identifies motor, high nibble <code>7</code> identifies heat, and the low nibble carries the level.</td></tr>
+        <tr><th scope="row"><code>0x20</code></th><td>8–10, 12–13, 20–22</td><td>Manufacturer, product and MCU codes. Device firmware follows at 12–13. Byte 20 gives the attachment type and 21–22 give its firmware when present.</td></tr>
+        <tr><th scope="row"><code>0x41</code></th><td>6–11, 20–26, 29–35</td><td>Record ID and Unix time, session length, effective time, dominant speed and average force. Packed levels can follow.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="bench" aria-labelledby="bench-title">
+    <h2 id="bench-title">Bench results</h2>
+    <ul>
+      <li>Firmware reported <strong>3.3.2</strong> with product code <code>0x2B</code>. The heated attachment reported type <code>0x07</code> and firmware <strong>3.1.1</strong>.</li>
+      <li>The device accepted 1,750, 1,751 and 1,800 RPM targets. It rejected 1,749, 1,725, 1,700, 1,650, 1,600, 1,500, 1,250, 1,000, 750 and 500 RPM. The controller caps the slider at Therabody’s rated 2,400 RPM. The bench test focused on the lower limit.</li>
+      <li>Motor start, pause, resume and stop were verified. The heated head accepted Low and Off. Status changed from <code>0x70</code> to <code>0x71</code> and back to <code>0x70</code>. The session ended in standby with heat off.</li>
+      <li>Status reported the charging bit while connected to USB-C. The Mac did not enumerate a USB data device on the connection tested. Motor and heat tests were performed on battery power.</li>
+      <li>Indexed session reads returned stored records and an end response. Session timestamps depend on the clock inside the device.</li>
+    </ul>
+    <p class="source"><a href="https://www.therabody.com/products/thermface-facial-massager-with-heat">Therabody speed and heat specifications</a></p>
+  </section>
+  <footer><a href="./">Open the controller</a><a href="https://github.com/lrehmann/thermface-controller">View source on GitHub</a></footer>
+</main>
+</body>
+</html>

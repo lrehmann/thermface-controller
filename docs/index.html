@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Control and inspect ThermFace Massage over Web Bluetooth.">
+<title>ThermFace Console</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>ThermFace Console</h1><p id="connection-detail" role="status">Power on ThermFace Massage to connect.</p></div>
+    <div class="connection"><span id="connection-state" data-state="offline">Disconnected</span><button id="connect" class="primary">Connect</button></div>
+  </header>
+
+  <section aria-labelledby="telemetry-title">
+    <div class="section-head"><h2 id="telemetry-title">Device status</h2><button id="refresh" data-connected disabled>Refresh</button></div>
+    <dl id="metrics" class="metrics">
+      <div><dt>Battery</dt><dd id="battery">—</dd><small id="battery-detail"></small></div>
+      <div><dt>Firmware</dt><dd id="firmware">—</dd><small id="firmware-detail"></small></div>
+      <div><dt>Percussion</dt><dd id="motor">—</dd><small id="motor-detail"></small></div>
+      <div><dt>Heat</dt><dd id="heat">—</dd><small id="heat-detail"></small></div>
+    </dl>
+  </section>
+
+  <section id="controls" aria-labelledby="controls-title">
+    <h2 id="controls-title">Controls</h2>
+    <div class="control-row">
+      <div><h3 id="speed-title">Percussion speed</h3><p>1,750–2,400 rpm</p></div>
+      <div class="control-form speed-control">
+        <button type="button" class="stop" data-session-command="stop" data-connected disabled>Stop</button>
+        <input id="speed" type="range" min="1750" max="2400" step="1" value="1750" aria-labelledby="speed-title" aria-valuetext="1,750 rpm" data-connected disabled>
+        <button type="button" class="stop" data-session-command="stop" data-connected disabled>Stop</button>
+        <output id="speed-value" for="speed" aria-hidden="true">1,750 rpm</output>
+      </div>
+    </div>
+    <div class="control-row">
+      <div><h3 id="heat-title">Heated attachment</h3><p>Heat level applies to the heated head.</p></div>
+      <div class="heat-control" role="group" aria-labelledby="heat-title">
+        <button type="button" data-heat-level="0" data-connected aria-pressed="false" disabled>Off</button>
+        <button type="button" data-heat-level="1" data-connected aria-pressed="false" disabled>Low<small>42 °C</small></button>
+        <button type="button" data-heat-level="2" data-connected aria-pressed="false" disabled>Medium<small>46 °C</small></button>
+        <button type="button" data-heat-level="3" data-connected aria-pressed="false" disabled>High<small>50 °C</small></button>
+      </div>
+    </div>
+    <div class="control-row">
+      <h3>Session</h3>
+      <div class="control-form"><button id="pause" type="button" data-session-command="pause" data-connected disabled>Pause</button><button id="resume" type="button" data-session-command="resume" data-connected disabled>Resume</button></div>
+    </div>
+    <p id="action-status" class="action-status" role="status"></p>
+  </section>
+
+  <details class="panel">
+    <summary>Device details and settings</summary>
+    <div class="diagnostics-body">
+      <dl class="profile" id="device-details">
+        <div><dt>Target speed</dt><dd id="target-speed">—</dd></div>
+        <div><dt>Motor level</dt><dd id="motor-level">—</dd></div>
+        <div><dt>Actual / target force</dt><dd id="force">—</dd></div>
+        <div><dt>Target time (device units)</dt><dd id="target-time">—</dd></div>
+        <div><dt>Device errors</dt><dd id="faults">—</dd></div>
+        <div><dt>Last status</dt><dd id="updated">—</dd></div>
+        <div><dt>Product / MCU / manufacturer</dt><dd id="codes">—</dd></div>
+        <div><dt>Attachment firmware</dt><dd id="attachment">—</dd></div>
+      </dl>
+      <div class="control-row"><h3>Device settings</h3><div class="control-form">
+        <button id="configure" data-connected disabled>Save selected speed</button>
+        <button id="lock" data-connected disabled>Lock device</button>
+        <button id="clock" data-connected disabled>Sync clock</button>
+      </div></div>
+      <form id="rename-form" class="control-row">
+        <label for="device-name">Bluetooth name</label>
+        <div class="control-form"><input id="device-name" maxlength="16" data-connected disabled required><button type="submit" data-connected disabled>Rename</button></div>
+      </form>
+      <p id="settings-status" class="action-status" role="status"></p>
+    </div>
+  </details>
+
+  <details class="panel">
+    <summary>On-device usage history</summary>
+    <div class="diagnostics-body">
+      <div class="section-head"><p id="history-status" role="status">Read sessions stored on the device.</p><button id="read-history" data-connected disabled>Read history</button></div>
+      <div id="history-table" class="table-wrap" hidden><table>
+        <thead><tr><th>Session</th><th>Started</th><th>Duration</th><th>Active</th><th>Speed</th><th>Avg. force</th><th>Motor</th><th>Heat</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <details id="diagnostics">
+    <summary>Bluetooth diagnostics</summary>
+    <div class="diagnostics-body">
+      <dl class="profile">
+        <div><dt>Service</dt><dd><code>FFE0</code></dd></div>
+        <div><dt>Receive</dt><dd><code>FFE1</code> · Read / notify</dd></div>
+        <div><dt>Send</dt><dd><code>FFE2</code> · Write without response</dd></div>
+        <div><dt>Browser device ID</dt><dd id="device-id">—</dd></div>
+      </dl>
+      <div class="section-head log-head"><h3>Packet log</h3><div class="actions"><button id="read" data-connected disabled>Read RX</button><button id="clear-log">Clear</button><button id="export-log">Export</button></div></div>
+      <ol id="log" aria-label="Packet log"></ol>
+      <details class="raw">
+        <summary>Send a raw packet</summary>
+        <p>Send a complete, known message to FFE2. Writes can change device settings.</p>
+        <form id="raw-form" class="control-form">
+          <label class="visually-hidden" for="raw-input">Packet bytes in hexadecimal</label>
+          <input id="raw-input" data-connected disabled spellcheck="false" autocomplete="off" placeholder="AA 20 20 00" maxlength="1538" required>
+          <button data-connected disabled type="submit">Send hex</button>
+        </form>
+      </details>
+    </div>
+  </details>
+  <footer>
+    <span>Device communication runs in your browser.</span>
+    <nav class="footer-links" aria-label="Resources">
+      <a href="./device.html">Hardware and BLE notes</a>
+      <a href="https://github.com/lrehmann/thermface-controller">Source</a>
+      <a href="https://www.therabody.com/pages/thermface-massage-get-started">ThermFace manual</a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>
